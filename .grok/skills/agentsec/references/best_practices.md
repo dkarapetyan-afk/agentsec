@@ -24,8 +24,11 @@ The audit API and file contain operation metadata only. Names, descriptions, and
 tags are metadata too: never place secret values there. Restrict access to audit
 records and token/configuration files; audit is not tamper-proof against the owner.
 
-Scan before finalizing or committing, in every namespace used. Scan checks stored
-values of at least six characters and skips common build/vendor/encrypted files.
+Scan before finalizing or committing, in every namespace used. Prefer scanning the
+specific changed files (`agentsec scan file1 file2` or `--files-from -` / `-f - -0`)
+or the relevant directory when needed. Scan checks stored values of at least six
+characters and skips common build/vendor/encrypted files during directory traversal.
+Explicitly passed files are scanned directly, and missing explicit paths fail.
 It cannot identify every unknown credential or guarantee a clean workspace.
 
 After updating binaries, restart the daemon, reconnect long-lived MCP adapters,

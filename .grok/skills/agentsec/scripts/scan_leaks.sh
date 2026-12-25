@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Audit workspace files for accidental plaintext leaks of stored secrets
+# Audit files, file lists (--files-from), or directories for accidental plaintext leaks of stored secrets
 set -euo pipefail
 
 find_agentsec() {

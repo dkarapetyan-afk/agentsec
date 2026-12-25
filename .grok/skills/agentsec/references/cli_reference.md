@@ -1,4 +1,4 @@
-# agentsec 0.3 CLI reference
+# agentsec CLI reference
 
 Global: `-c/--config-dir`, `--host`, `-p/--port`, `--url`, `--token`, `-D/--daemonless`, `--require-daemon`.
 Environment overrides: AGENTSEC_CONFIG_DIR, AGENTSEC_HOST, AGENTSEC_PORT,
@@ -16,7 +16,7 @@ Use injected AGENTSEC_TOKEN rather than putting bearer values in arguments.
 | `delete KEY` | `-n`; `--all-namespace` only for authorized whole-namespace removal |
 | `run` | `-n`, `--only KEY1,KEY2`, `--clean-env`, then `-- COMMAND...` |
 | `renew KEY` | `-n`, required `--ttl 1..86400`; active temporary leases only |
-| `scan [DIR]` | `-n`; exit 1 on leaks; values shorter than six characters are not checked |
+| `scan [PATH...]` | `-n`, `-f/--files-from FILE` (`-` for stdin), `-0/--null`; exit 1 on leaks; explicit files are scanned directly, missing paths fail, empty `--files-from` scans 0 files; values shorter than six characters are not checked |
 | `audit` | Admin only; `--limit` (max 1000), `--json`; recent metadata newest first |
 | `doctor` | `-n`, `--require KEY1,KEY2`, `--json`; exit 1 if any check fails |
 | `setup` | `--agent all\|codex\|grok\|gemini`, `--dry-run`; skill bundles only, not MCP configuration |

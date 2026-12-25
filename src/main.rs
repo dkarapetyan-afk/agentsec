@@ -3,12 +3,13 @@ use agentsec::cli::{Cli, Commands, TokenAction};
 use agentsec::config::{detect_workspace_namespace, AppConfig};
 use agentsec::crypto::get_or_create_master_key;
 use agentsec::runner::{run_with_secrets, RunOptions};
-use agentsec::scanner::scan_workspace;
+use agentsec::scanner::{read_paths_from_file, scan_paths};
 use agentsec::server::start_server;
 use agentsec::store::Vault;
 use anyhow::Result;
 use clap::Parser;
 use std::io::{self, IsTerminal, Read};
+use std::path::PathBuf;
 use tracing::Level;
 use tracing_subscriber::FmtSubscriber;
 
@@ -644,7 +645,14 @@ async fn main() -> Result<()> {
                 .namespace
                 .unwrap_or_else(|| detect_workspace_namespace(None));
 
-            let leaks = scan_workspace(&client, &namespace, args.target_dir).await?;
+            let mut targets = args.paths;
+            if let Some(files_from) = args.files_from {
+                targets.extend(read_paths_from_file(&files_from, args.null_delimited)?);
+            } else if targets.is_empty() {
+                targets.push(PathBuf::from("."));
+            }
+
+            let leaks = scan_paths(&client, &namespace, targets).await?;
             if leaks > 0 {
                 std::process::exit(1);
             }

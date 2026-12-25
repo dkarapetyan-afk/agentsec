@@ -99,7 +99,9 @@ pub enum Commands {
     #[command(about = "View or rotate the daemon API authentication token")]
     Token(TokenArgs),
 
-    #[command(about = "Scan workspace files for accidental plaintext leaks of stored secrets")]
+    #[command(
+        about = "Scan files or directories for accidental plaintext leaks of stored secrets"
+    )]
     Scan(ScanArgs),
 
     #[command(about = "Extend an active temporary secret lease (maximum 24 hours from now)")]
@@ -475,8 +477,27 @@ pub struct ScanArgs {
     )]
     pub namespace: Option<String>,
 
-    #[arg(help = "Target directory to scan (defaults to current working directory)")]
-    pub target_dir: Option<PathBuf>,
+    #[arg(
+        short = 'f',
+        long = "files-from",
+        value_name = "FILE",
+        help = "Read newline-delimited file or directory paths to scan from FILE (use '-' for stdin)"
+    )]
+    pub files_from: Option<PathBuf>,
+
+    #[arg(
+        short = '0',
+        long = "null",
+        requires = "files_from",
+        help = "Treat paths from --files-from as NUL-delimited (e.g. 'git diff -z')"
+    )]
+    pub null_delimited: bool,
+
+    #[arg(
+        value_name = "PATH",
+        help = "Target file(s) or directory(ies) to scan (defaults to current working directory if omitted and --files-from is not used)"
+    )]
+    pub paths: Vec<PathBuf>,
 }
 
 #[cfg(test)]
@@ -566,5 +587,62 @@ mod tests {
             panic!("Expected service via supervisor alias");
         };
         assert!(matches!(args.action, crate::service::ServiceAction::Watchdog(a) if a.quiet));
+
+        // Test scan CLI variants
+        let cli = Cli::try_parse_from(["agentsec", "scan"]).unwrap();
+        let Commands::Scan(args) = cli.command else {
+            panic!("Expected scan");
+        };
+        assert!(args.paths.is_empty());
+        assert!(args.files_from.is_none());
+        assert!(!args.null_delimited);
+
+        let cli = Cli::try_parse_from(["agentsec", "scan", "./src"]).unwrap();
+        let Commands::Scan(args) = cli.command else {
+            panic!("Expected scan");
+        };
+        assert_eq!(args.paths, vec![PathBuf::from("./src")]);
+
+        let cli = Cli::try_parse_from(["agentsec", "scan", "a.rs", "b.rs"]).unwrap();
+        let Commands::Scan(args) = cli.command else {
+            panic!("Expected scan");
+        };
+        assert_eq!(
+            args.paths,
+            vec![PathBuf::from("a.rs"), PathBuf::from("b.rs")]
+        );
+
+        let cli = Cli::try_parse_from(["agentsec", "scan", "a.rs", "tests/"]).unwrap();
+        let Commands::Scan(args) = cli.command else {
+            panic!("Expected scan");
+        };
+        assert_eq!(
+            args.paths,
+            vec![PathBuf::from("a.rs"), PathBuf::from("tests/")]
+        );
+
+        let cli = Cli::try_parse_from(["agentsec", "scan", "--files-from", "-"]).unwrap();
+        let Commands::Scan(args) = cli.command else {
+            panic!("Expected scan");
+        };
+        assert_eq!(args.files_from, Some(PathBuf::from("-")));
+        assert!(!args.null_delimited);
+
+        let cli = Cli::try_parse_from(["agentsec", "scan", "-f", "-", "-0"]).unwrap();
+        let Commands::Scan(args) = cli.command else {
+            panic!("Expected scan");
+        };
+        assert_eq!(args.files_from, Some(PathBuf::from("-")));
+        assert!(args.null_delimited);
+
+        let cli = Cli::try_parse_from(["agentsec", "scan", "--files-from", "list.txt", "extra.rs"])
+            .unwrap();
+        let Commands::Scan(args) = cli.command else {
+            panic!("Expected scan");
+        };
+        assert_eq!(args.files_from, Some(PathBuf::from("list.txt")));
+        assert_eq!(args.paths, vec![PathBuf::from("extra.rs")]);
+
+        assert!(Cli::try_parse_from(["agentsec", "scan", "--null"]).is_err());
     }
 }

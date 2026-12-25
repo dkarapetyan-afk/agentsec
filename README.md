@@ -72,7 +72,7 @@ agentsec status
 ```text
 Daemon Status:    ONLINE
 Process ID:       12345
-Version:          0.4.0
+Version:          0.4.1
 Endpoint:         http://127.0.0.1:52199
 Uptime:           42s
 Namespaces:       2
@@ -269,21 +269,35 @@ Existing custom files and MCP configurations are preserved, and overwritten file
 
 ## 🔍 Workspace Leak Scanner (`agentsec scan`)
 
-Before committing code or pushing changes, verify that no stored secret values have accidentally leaked into workspace source files:
+Before committing code or pushing changes, verify that no stored secret values have accidentally leaked into workspace files. You can scan the entire workspace, specific files, mixed files and directories, or a list of paths from a file or stdin:
 
 ```bash
+# Scan the current workspace directory
 agentsec scan
+
+# Scan specific files (or a mix of files and directories)
+agentsec scan src/main.rs src/config.rs
+agentsec scan src/config.rs tests/
+
+# Scan paths listed in a file or piped via stdin (newline-delimited)
+agentsec scan --files-from changed-files.txt
+git diff --cached --name-only --diff-filter=ACMR | agentsec scan --files-from -
+
+# Scan NUL-delimited paths (safe for filenames with spaces or newlines)
+git diff --cached --name-only --diff-filter=ACMR -z | agentsec scan -f - -0
 ```
 Output:
 ```text
 🔍 Scanning directory "." for potential leaks of secrets from namespace 'repo:my-app'...
-✅ Clean! No stored secrets detected in workspace files.
+✅ Clean! No stored secrets detected in scanned files.
 ```
+
+Explicitly passed files are scanned directly (even inside normally ignored directories like `dist/` or `build/`), duplicate paths are scanned once, missing explicit targets return an error, and an empty `--files-from` list scans zero files rather than falling back to `.`.
 
 If a leak is found:
 ```text
 🚨 LEAK FOUND: "./src/config.js":12: matches secret key 'STRIPE_SECRET_KEY'
-🚨 CRITICAL: Found 1 potential secret leak(s) in workspace files!
+🚨 CRITICAL: Found 1 potential secret leak(s) in scanned files!
 Immediate action required: Remove raw credentials from files and use 'agentsec run' instead.
 ```
 

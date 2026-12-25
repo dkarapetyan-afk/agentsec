@@ -116,10 +116,20 @@ Persistent daemon audit is `audit.jsonl` in its configuration directory; restric
 
 ## Scan and maintain integrations
 
-Before finalizing or committing changes, run `agentsec scan` in the workspace and
-`agentsec scan -n NAMESPACE` for every additional task namespace. Resolve leaks and
-report scan/daemon failures accurately. Scanning matches stored values of at least
-six characters and is not a complete credential detector.
+Before finalizing or committing changes, scan the relevant files or workspace for
+every namespace used:
+- Specific files or mixed paths: `agentsec scan path/to/file1 path/to/file2`
+- From a file or stdin: `agentsec scan --files-from FILE` (use `-f -` for stdin)
+- NUL-delimited lists (safe for spaces/newlines):
+  `git diff --cached --name-only --diff-filter=ACMR -z | agentsec scan -f - -0`
+- Entire workspace directory: `agentsec scan` (or `agentsec scan -n NAMESPACE`)
+
+Explicitly passed files are scanned directly (even inside normally ignored directories
+like `dist/` or `build/`), duplicate targets are scanned once, missing explicit paths
+fail with an error, and an empty `--files-from` list scans zero files rather than
+falling back to `.`. Resolve leaks and report scan/daemon failures accurately.
+Scanning matches stored values of at least six characters and is not a complete
+credential detector.
 
 `agentsec setup --agent all` updates Codex, Grok, Gemini CLI, Antigravity, and shared
 discovery skill bundles. Use `--dry-run` to preview. Changed installed files are
